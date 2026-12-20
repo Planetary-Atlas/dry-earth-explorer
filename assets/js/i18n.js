@@ -57,6 +57,8 @@ const DICT = {
       elev: 'Elev',
       natural: 'Natural strait',
       artificial: 'Artificial canal',
+      unitKm: 'km',
+      unitM: 'm',
     },
     earth: {
       name: 'Earth',
@@ -133,6 +135,8 @@ const DICT = {
       elev: '高程',
       natural: '自然海峡',
       artificial: '人工运河',
+      unitKm: '千米',
+      unitM: '米',
     },
     earth: {
       name: '地球',

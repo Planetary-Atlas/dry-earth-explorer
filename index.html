@@ -53,6 +53,25 @@
     }
     .view-canvas.dragging { cursor: grabbing; }
 
+    /* ---------- 比例尺 ---------- */
+    .scale-bar {
+      position: absolute; z-index: 9; top: 70px; left: 14px;
+      padding: 7px 10px 6px;
+      border: 1px solid var(--border); border-radius: 12px;
+      background: rgba(10, 16, 26, .72);
+      backdrop-filter: blur(10px);
+      pointer-events: none;
+    }
+    .scale-track { position: relative; height: 9px; border-top: 2px solid #f6f1e7; }
+    .scale-track i { position: absolute; top: -2px; width: 2px; height: 9px; background: #f6f1e7; }
+    .scale-track i:first-child { left: 0; }
+    .scale-track i:last-child { right: 0; }
+    .scale-text {
+      display: flex; justify-content: space-between; margin-top: 3px;
+      font-size: 10px; font-weight: 700; color: rgba(246, 241, 231, .85);
+      font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+
     /* ---------- 控制面板 ---------- */
     .panel {
       position: fixed; z-index: 10; left: 12px; right: 12px;

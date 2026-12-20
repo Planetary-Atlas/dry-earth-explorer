@@ -2,6 +2,21 @@
 import { subsolar, formatUtc } from './solar.js';
 import { t } from './i18n.js';
 
+// 比例尺：从目标像素对应的真实距离中，选不超过它的 1-2-5 漂亮整数（单位米）。
+function niceDistance(rawMeters) {
+  const pow = Math.pow(10, Math.floor(Math.log10(rawMeters)));
+  const n = rawMeters / pow;
+  const mult = n >= 5 ? 5 : n >= 2 ? 2 : 1;
+  return mult * pow;
+}
+
+function formatLength(meters) {
+  if (meters < 1000) return `${Math.round(meters)} ${t('ui.unitM')}`;
+  const km = meters / 1000;
+  const kmText = Number.isInteger(km) ? km.toLocaleString('en-US') : km.toFixed(1);
+  return `${kmText} ${t('ui.unitKm')}`;
+}
+
 export class Map2D {
   constructor(container, cfg) {
     this.container = container;
@@ -38,6 +53,7 @@ export class Map2D {
     this.scale = 1; this.tx = 0; this.ty = 0;
 
     this._buildPanel();
+    this._buildScaleBar();
     this._bindEvents();
     this.ready = this._start();
   }
@@ -128,6 +144,39 @@ export class Map2D {
     this.container.appendChild(this.fab);
 
     this._refreshPanelText();
+  }
+
+  // ---------- 比例尺 ----------
+  _buildScaleBar() {
+    this.scaleBar = document.createElement('div');
+    this.scaleBar.className = 'scale-bar';
+    this.scaleBar.innerHTML =
+      '<div class="scale-track"><i></i><i></i></div>' +
+      '<div class="scale-text"><span>0</span><span class="scale-right">--</span></div>';
+    this.container.appendChild(this.scaleBar);
+    this.scaleTrack = this.scaleBar.querySelector('.scale-track');
+    this.scaleText = this.scaleBar.querySelector('.scale-text');
+    this.scaleRight = this.scaleBar.querySelector('.scale-right');
+  }
+
+  _updateScaleBar() {
+    const iw = this.colorImg.naturalWidth, ih = this.colorImg.naturalHeight;
+    if (!iw) return;
+    // 视图中心对应的纹理纵向位置与纬度
+    const centerTexY = (this.H / 2 - this.ty) / this.scale;
+    const cy = Math.min(ih - 1, Math.max(0, centerTexY));
+    const centerLat = 90 - cy / ih * 180;
+    // 等距圆柱投影：1 个 CSS 像素 = 1/scale 个纹理像素，
+    // 故其在中心纬度处的水平真实距离（米）= 每纹理像素距离 / scale。
+    const metersPerPx = (2 * Math.PI * this.cfg.radiusM / iw)
+      * Math.cos(centerLat * Math.PI / 180) / this.scale;
+    if (!(metersPerPx > 0) || !isFinite(metersPerPx)) return;
+    const targetPx = Math.min(120, this.W * 0.26);
+    const niceMeters = niceDistance(targetPx * metersPerPx);
+    const barPx = niceMeters / metersPerPx;
+    this.scaleTrack.style.width = `${barPx.toFixed(1)}px`;
+    this.scaleText.style.width = `${barPx.toFixed(1)}px`;
+    this.scaleRight.textContent = formatLength(niceMeters);
   }
 
   // 随图层/语言变化的文字集中在此刷新
@@ -375,6 +424,7 @@ export class Map2D {
     if (this.layer === 'ocean' && this.cfg.straits) {
       this._drawStraits(iw, x0, x0 + needW);
     }
+    this._updateScaleBar();
   }
 
   _drawSunMarker(iw, x0, x1) {
