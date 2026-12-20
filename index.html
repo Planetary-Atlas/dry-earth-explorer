@@ -89,8 +89,8 @@
     .legend-title { flex: none; font-size: 12px; color: var(--muted); font-weight: 800; }
     .legend { height: 12px; flex: 1; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .14); }
     .legend-labels { display: flex; justify-content: space-between; gap: 6px; margin: 4px 2px 10px; color: rgba(246, 241, 231, .55); font-size: 10px; }
-    .ocean-legend { display: flex; flex: 1; height: 12px; border-radius: 999px; overflow: hidden; border: 1px solid rgba(255, 255, 255, .14); }
-    .ocean-legend span { flex: 1; display: block; }
+    .land-swatch { flex: none; width: 48px; height: 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .14); }
+    .depth-bar { flex: 1; height: 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .14); }
 
     .readout {
       display: grid; grid-template-columns: 1fr auto; gap: 5px 12px;
@@ -134,7 +134,8 @@
       .controls { grid-template-columns: 1fr; }
       .buttons { justify-content: flex-start; }
       .sun-info { grid-template-columns: 1fr; }
-      .legend-labels span:nth-child(2), .legend-labels span:nth-child(4) { opacity: 0; }
+      [data-legend="terrain"] .legend-labels span:nth-child(2),
+      [data-legend="terrain"] .legend-labels span:nth-child(4) { opacity: 0; }
     }
   </style>
 </head>

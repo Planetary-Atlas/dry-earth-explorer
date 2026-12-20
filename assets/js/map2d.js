@@ -73,15 +73,16 @@ export class Map2D {
     const oceanLegend = cfg.oceanMap ? `
       <div data-legend="ocean" hidden>
         <div class="legend-row">
-          <span class="legend-title">${t(cfg.id + '.elevLabel')}</span>
-          <div class="ocean-legend">
-            <span style="background:#cbb996"></span>
-            <span style="background:#2565b2"></span>
-          </div>
+          <span class="legend-title">${t('earth.ocean.landLabel')}</span>
+          <span class="land-swatch" style="background:#cbb996"></span>
+        </div>
+        <div class="legend-row">
+          <span class="legend-title">${t('earth.ocean.depthLabel')}</span>
+          <div class="depth-bar" style="background:${cfg.depthGradient}"></div>
         </div>
         <div class="legend-labels">
-          <span>${t('earth.ocean.legend')[0]}</span>
-          <span>${t('earth.ocean.legend')[1]}</span>
+          <span>${t('earth.ocean.deep')}</span>
+          <span>${t('earth.ocean.shore')}</span>
         </div>
       </div>` : '';
 
@@ -465,6 +466,13 @@ export class Map2D {
     if (!p) return;
     coordEl.textContent = `${p.lat.toFixed(2)}°, ${p.lon.toFixed(2)}°`;
     if (p.elev == null) { elevEl.textContent = '--'; return; }
+    if (this.layer === 'ocean') {
+      // 海洋连通专题：只报告海底深度，陆地点位忽略其高程
+      elevEl.textContent = p.elev < 0
+        ? `${t('ui.depth')} ${Math.abs(p.elev)} m`
+        : t('earth.ocean.landIgnored');
+      return;
+    }
     const label = p.elev < 0 ? t('ui.depth') : t('ui.elev');
     elevEl.textContent = `${label} ${Math.abs(p.elev)} m`;
   }

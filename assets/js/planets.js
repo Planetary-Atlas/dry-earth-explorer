@@ -14,6 +14,8 @@ export const PLANETS = [
     centerLon: 110,
     centerLat: 30,
     legendGradient: 'linear-gradient(90deg,#12082a 0%,#23164e 12%,#1f4e7a 27%,#1c7089 39%,#2b9791 50%,#a6cd97 58%,#fff4cd 62%,#5b974e 68%,#977d46 78%,#8b533a 88%,#e7e2d8 96%,#fff 100%)',
+    // 海洋专题：海底水深渐变（与 build_ocean_map.py 的 OCEAN_STOPS 配色一致）
+    depthGradient: 'linear-gradient(90deg,#12082a 0%,#23164e 18%,#263069 36%,#1f4e7a 50%,#1c7089 64%,#2b9791 77%,#5bb897 86%,#a6cd97 94%,#e0dc9d 97%,#f4e2aa 99%,#fff4cd 100%)',
     seaLevel: true,
     preciseSun: true, // 地球使用 NOAA 精确太阳公式
     presets: [
