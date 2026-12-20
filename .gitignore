@@ -5,3 +5,12 @@ __pycache__/
 .venv/
 node_modules/
 *.log
+
+# 大型源高程网格（运行时不需要，纹理已生成在 assets/planets，避免 LFS）
+data/lola_ldem16.jp2
+data/mola_megdr16.img
+
+# 一次性数据探查脚本
+tools/inspect_remote.py
+tools/inspect_blocks.py
+tools/verify_dem.py

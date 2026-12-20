@@ -4,289 +4,163 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <link rel="icon" href="data:," />
-  <title>无海地球 · 平面海底地形图</title>
+  <title>行星地形浏览器</title>
   <style>
-    :root { --panel: rgba(10,16,25,.80); --border: rgba(255,255,255,.12); --text:#f6f1e7; --muted:rgba(246,241,231,.68); --accent:#e7c486; }
+    :root {
+      --panel: rgba(10, 16, 25, .80);
+      --border: rgba(255, 255, 255, .12);
+      --text: #f6f1e7;
+      --muted: rgba(246, 241, 231, .68);
+      --accent: #e7c486;
+    }
     * { box-sizing: border-box; }
-    html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#0b1220; color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
-    #map { position:fixed; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; }
-    #map.dragging { cursor:grabbing; }
-    .top { position:fixed; z-index:3; top:max(16px,env(safe-area-inset-top)); left:16px; right:16px; display:flex; justify-content:space-between; gap:12px; pointer-events:none; }
-    h1 { margin:0 0 7px; font-size:clamp(20px,4.8vw,34px); text-shadow:0 2px 14px #000; }
-    .subtitle { margin:0; max-width:560px; color:var(--muted); font-size:clamp(12px,3.2vw,14px); line-height:1.55; text-shadow:0 2px 12px #000; }
-    .badge { flex:none; padding:8px 11px; border:1px solid var(--border); border-radius:999px; background:rgba(13,18,27,.62); color:#b9dcff; font-size:12px; font-weight:800; white-space:nowrap; }
-    .bottom { position:fixed; z-index:4; left:12px; right:12px; bottom:max(12px,env(safe-area-inset-bottom)); display:flex; justify-content:center; }
-    .panel { width:min(780px,100%); padding:13px 14px 12px; border:1px solid var(--border); border-radius:20px; background:var(--panel); box-shadow:0 18px 50px rgba(0,0,0,.38); backdrop-filter:blur(18px) saturate(1.15); }
-    .panel-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:9px; color:var(--muted); font-size:12px; font-weight:800; }
-    button,a.link-btn { appearance:none; display:inline-flex; align-items:center; justify-content:center; border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.075); color:var(--text); border-radius:999px; padding:8px 11px; font-size:12px; font-weight:800; text-decoration:none; cursor:pointer; white-space:nowrap; }
-    button.active { background:rgba(231,196,134,.20); border-color:rgba(231,196,134,.55); color:#ffe3ad; }
-    .icon-btn { padding:6px 10px; font-size:11px; }
-    .sun-info,.readout { display:grid; grid-template-columns:1fr auto; gap:5px 12px; padding:9px 11px; border-radius:13px; font-size:11px; color:var(--muted); }
-    .sun-info { margin-bottom:10px; border:1px solid rgba(121,199,255,.16); background:rgba(70,130,180,.10); }
-    .readout { margin-top:10px; border:1px solid rgba(255,255,255,.10); background:rgba(255,255,255,.055); }
-    b { color:#d9efff; font-variant-numeric:tabular-nums; }
-    .legend-row { display:flex; align-items:center; gap:10px; }
-    .legend-title { font-size:12px; color:var(--muted); font-weight:800; }
-    .legend { height:12px; flex:1; border-radius:999px; border:1px solid rgba(255,255,255,.14); background:linear-gradient(90deg,#12082a 0%,#23164e 12%,#1f4e7a 27%,#1c7089 39%,#2b9791 50%,#a6cd97 58%,#fff4cd 62%,#5b974e 68%,#977d46 78%,#8b533a 88%,#e7e2d8 96%,#fff 100%); }
-    .legend-labels { display:flex; justify-content:space-between; margin:4px 2px 10px; color:rgba(246,241,231,.55); font-size:10px; }
-    .actions { display:flex; flex-wrap:wrap; gap:7px; margin-top:10px; }
-    .note { margin:10px 2px 0; color:rgba(246,241,231,.58); font-size:11px; line-height:1.55; }
-    .fab { position:fixed; z-index:6; right:14px; bottom:max(14px,env(safe-area-inset-bottom)); padding:10px 14px; background:rgba(13,18,27,.84); box-shadow:0 12px 32px rgba(0,0,0,.35); }
-    [hidden] { display:none !important; }
-    .loading { position:fixed; inset:0; z-index:10; display:grid; place-items:center; background:#090d14; color:var(--muted); font-size:14px; }
-    @media(max-width:620px){ .subtitle{display:none;} .title-card{max-width:calc(100vw - 96px);} .panel{padding:12px;} .legend-labels span:nth-child(2),.legend-labels span:nth-child(4){opacity:0;} }
+    html, body {
+      margin: 0; width: 100%; height: 100%; overflow: hidden; background: #0b1220; color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    /* ---------- 顶部导航栏 ---------- */
+    .navbar {
+      position: fixed; z-index: 20; top: 0; left: 0; right: 0;
+      display: flex; align-items: center; gap: 10px;
+      min-height: 58px; padding: 0 max(12px, env(safe-area-inset-left));
+      background: rgba(8, 12, 20, .85);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(18px) saturate(1.2);
+    }
+    .brand {
+      display: flex; align-items: center; gap: 8px; flex: none;
+      font-weight: 800; font-size: 15px; white-space: nowrap;
+    }
+    .nav-group { display: flex; align-items: center; gap: 4px; }
+    #modeNav { margin-left: auto; }
+    .nav-btn {
+      appearance: none; display: inline-flex; align-items: center; gap: 7px;
+      border: 1px solid transparent; background: transparent; color: var(--muted);
+      border-radius: 999px; padding: 8px 13px; font-size: 13px; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
+    }
+    .nav-btn:hover { background: rgba(255, 255, 255, .08); color: var(--text); }
+    .nav-btn.active { background: rgba(231, 196, 134, .18); border-color: rgba(231, 196, 134, .5); color: #ffe3ad; }
+    .nav-icon { font-size: 15px; }
+    #langBtn { border: 1px solid var(--border); min-width: 46px; }
+
+    /* ---------- 视图 ---------- */
+    #view { position: fixed; inset: 0; }
+    .view-canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      touch-action: none; cursor: grab; display: block;
+    }
+    .view-canvas.dragging { cursor: grabbing; }
+
+    /* ---------- 控制面板 ---------- */
+    .panel {
+      position: fixed; z-index: 10; left: 12px; right: 12px;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      width: min(780px, calc(100% - 24px)); margin: 0 auto;
+      padding: 13px 14px 12px;
+      border: 1px solid var(--border); border-radius: 20px; background: var(--panel);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, .38);
+      backdrop-filter: blur(18px) saturate(1.15);
+    }
+    .panel-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 9px; color: var(--muted); font-size: 12px; font-weight: 800; letter-spacing: .04em;
+    }
+    button {
+      appearance: none; display: inline-flex; align-items: center; justify-content: center;
+      border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .075);
+      color: var(--text); border-radius: 999px; padding: 8px 11px;
+      font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap;
+    }
+    button:hover { background: rgba(255, 255, 255, .13); }
+    button.active { background: rgba(231, 196, 134, .20); border-color: rgba(231, 196, 134, .55); color: #ffe3ad; }
+    .icon-btn { padding: 6px 10px; font-size: 11px; }
+
+    .sun-info {
+      display: grid; grid-template-columns: 1fr auto; gap: 4px 12px;
+      margin-bottom: 10px; padding: 9px 11px;
+      border: 1px solid rgba(121, 199, 255, .16); border-radius: 13px;
+      background: rgba(70, 130, 180, .10); font-size: 11px; color: var(--muted);
+    }
+    b { color: #d9efff; font-variant-numeric: tabular-nums; }
+
+    .legend-row { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; }
+    .legend-title { flex: none; font-size: 12px; color: var(--muted); font-weight: 800; }
+    .legend { height: 12px; flex: 1; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .14); }
+    .legend-labels { display: flex; justify-content: space-between; gap: 6px; margin: 4px 2px 10px; color: rgba(246, 241, 231, .55); font-size: 10px; }
+    .ocean-legend { display: flex; flex: 1; height: 12px; border-radius: 999px; overflow: hidden; border: 1px solid rgba(255, 255, 255, .14); }
+    .ocean-legend span { flex: 1; display: block; }
+
+    .readout {
+      display: grid; grid-template-columns: 1fr auto; gap: 5px 12px;
+      margin-top: 10px; padding: 9px 11px;
+      border: 1px solid rgba(255, 255, 255, .10); border-radius: 13px;
+      background: rgba(255, 255, 255, .055); font-size: 11px; color: var(--muted);
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+
+    .controls { display: grid; grid-template-columns: 1fr auto; gap: 10px 14px; align-items: center; }
+    .slider-label { display: flex; justify-content: space-between; margin-bottom: 7px; color: var(--muted); font-size: 12px; }
+    input[type=range] { width: 100%; height: 22px; accent-color: var(--accent); }
+    .buttons { display: flex; flex-wrap: wrap; gap: 7px; }
+    .presets, .views { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; margin-top: 10px; padding-bottom: 2px; }
+    .presets::-webkit-scrollbar, .views::-webkit-scrollbar { display: none; }
+    .presets button, .views button { flex: none; }
+
+    .note { margin: 10px 2px 0; color: rgba(246, 241, 231, .58); font-size: 11px; line-height: 1.55; }
+
+    .fab {
+      position: fixed; z-index: 11; right: 14px; bottom: max(14px, env(safe-area-inset-bottom));
+      padding: 10px 14px; background: rgba(13, 18, 27, .84);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, .35); backdrop-filter: blur(14px);
+    }
+    [hidden] { display: none !important; }
+
+    .loading {
+      position: fixed; inset: 0; z-index: 15; display: grid; place-items: center;
+      background: #090d14; color: var(--muted); font-size: 14px;
+      transition: opacity .4s; pointer-events: none;
+    }
+    .loading.hide { opacity: 0; }
+
+    /* ---------- 移动端 ---------- */
+    @media (max-width: 720px) {
+      .brand { display: none; }
+      .navbar { gap: 4px; padding: 0 6px; overflow-x: auto; scrollbar-width: none; }
+      .navbar::-webkit-scrollbar { display: none; }
+      #modeNav { margin-left: 0; }
+      .panel { padding: 12px; }
+      .controls { grid-template-columns: 1fr; }
+      .buttons { justify-content: flex-start; }
+      .sun-info { grid-template-columns: 1fr; }
+      .legend-labels span:nth-child(2), .legend-labels span:nth-child(4) { opacity: 0; }
+    }
   </style>
 </head>
 <body>
-  <canvas id="map"></canvas>
-  <img id="colorSource" src="assets/bathymetry_color.png" alt="" hidden crossorigin="anonymous" />
-  <img id="heightSource" src="assets/elevation_height.png" alt="" hidden crossorigin="anonymous" />
-
-  <header class="top">
-    <div class="title-card">
-      <h1>无海地球 · 平面图</h1>
-      <p class="subtitle">等距圆柱投影的全球海底高程图。拖动平移、滚轮或双指缩放，移动光标可读取经纬度和高程。</p>
+  <nav class="navbar">
+    <div class="brand" id="brand"></div>
+    <div class="nav-group" id="planetNav"></div>
+    <div class="nav-group" id="modeNav">
+      <button data-mode="2d" type="button"></button>
+      <button data-mode="3d" type="button"></button>
     </div>
-    <div class="badge">2D BATHYMETRY</div>
-  </header>
+    <div class="nav-group" id="langNav">
+      <button class="nav-btn" id="langBtn" type="button"></button>
+    </div>
+  </nav>
 
-  <button id="showPanel" class="fab" hidden>显示地图控制</button>
+  <main id="view"></main>
 
-  <div class="bottom">
-    <section class="panel" id="controlPanel">
-      <div class="panel-head">
-        <span>平面地图与昼夜</span>
-        <button id="hidePanel" class="icon-btn" type="button">收起 ▾</button>
-      </div>
-
-      <div class="sun-info">
-        <span>UTC：<b id="sunTime">--</b></span>
-        <span>直射点：<b id="sunPoint">--</b></span>
-      </div>
-
-      <div class="legend-row">
-        <span class="legend-title">高程</span>
-        <div class="legend"></div>
-      </div>
-      <div class="legend-labels"><span>深海沟</span><span>海盆</span><span>海岭 / 陆架</span><span>山地</span><span>雪峰</span></div>
-
-      <div class="readout">
-        <span id="coord">经纬度：拖动或悬停地图读取</span>
-        <b id="elev">--</b>
-      </div>
-
-      <div class="actions">
-        <button id="nightToggle" class="active" type="button">实时昼夜</button>
-        <button id="zoomIn" type="button">放大 +</button>
-        <button id="zoomOut" type="button">缩小 −</button>
-        <button id="resetView" type="button">重置全球</button>
-        <a class="link-btn" href="globe.html">打开 3D 地球 →</a>
-      </div>
-
-      <p class="note">蓝紫色为较深海底，青绿色为海岭、浅海台地和大陆架；昼夜阴影按当前太阳直射位置计算。高程由 ETOPO1 派生灰度图反算，单位为米。</p>
-    </section>
-  </div>
-
-  <div class="loading" id="loading">正在加载全球地形…</div>
-
-  <script type="module">
-    import { subsolarPoint, formatUtc } from './assets/js/sun.js';
-
-    const canvas = document.getElementById('map');
-    const ctx = canvas.getContext('2d');
-    const colorImg = document.getElementById('colorSource');
-    const heightImg = document.getElementById('heightSource');
-    const loading = document.getElementById('loading');
-    const ELEV_MIN = -11000, ELEV_RANGE = 20000;
-
-    let W = 0, H = 0, dpr = 1, scale = 1, tx = 0, ty = 0;
-    let heightData = null;
-    let nightCanvas = document.createElement('canvas');
-    nightCanvas.width = 720; nightCanvas.height = 360;
-    let showNight = true;
-    let sun = subsolarPoint();
-
-    function resize() {
-      dpr = Math.min(devicePixelRatio || 1, 2);
-      W = innerWidth; H = innerHeight;
-      canvas.width = W * dpr; canvas.height = H * dpr;
-      canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      draw();
-    }
-
-    function resetView() {
-      const iw = colorImg.naturalWidth, ih = colorImg.naturalHeight;
-      scale = Math.min(W / iw, H / ih);
-      tx = (W - iw * scale) / 2;
-      ty = (H - ih * scale) / 2;
-      draw();
-    }
-
-    function zoomAt(x, y, factor) {
-      const next = Math.min(40, Math.max(scale * factor, Math.min(W / colorImg.naturalWidth, H / colorImg.naturalHeight) * .8));
-      const k = next / scale;
-      tx = x - (x - tx) * k;
-      ty = y - (y - ty) * k;
-      scale = next;
-      draw();
-    }
-
-    function smoothstep(a, b, x) {
-      const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
-      return t * t * (3 - 2 * t);
-    }
-
-    function buildNightMask() {
-      const nw = nightCanvas.width, nh = nightCanvas.height;
-      const nctx = nightCanvas.getContext('2d');
-      const img = nctx.createImageData(nw, nh);
-      const dec = sun.latitude * Math.PI / 180;
-      const subLon = sun.longitude * Math.PI / 180;
-      for (let y = 0; y < nh; y++) {
-        const lat = (90 - (y + .5) / nh * 180) * Math.PI / 180;
-        for (let x = 0; x < nw; x++) {
-          const lon = ((x + .5) / nw * 360 - 180) * Math.PI / 180;
-          const cosZenith = Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(lon - subLon);
-          const darkness = smoothstep(.12, -.18, cosZenith);
-          const i = (y * nw + x) * 4;
-          img.data[i] = 3; img.data[i + 1] = 8; img.data[i + 2] = 22;
-          img.data[i + 3] = Math.round(178 * darkness);
-        }
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://fastly.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://fastly.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
       }
-      nctx.putImageData(img, 0, 0);
     }
-
-    function imageToScreen(ix, iy) {
-      return { x: tx + ix * scale, y: ty + iy * scale };
-    }
-
-    function drawSunMarker() {
-      const iw = colorImg.naturalWidth, ih = colorImg.naturalHeight;
-      const ix = (sun.longitude + 180) / 360 * iw;
-      const iy = (90 - sun.latitude) / 180 * ih;
-      const p = imageToScreen(ix, iy);
-      const r = Math.max(5, 7 * Math.min(scale, 2));
-      ctx.save();
-      ctx.beginPath(); ctx.arc(p.x, p.y, r * 2.1, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255,220,120,.16)'; ctx.fill();
-      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-      ctx.fillStyle = '#ffe18a'; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.5; ctx.fill(); ctx.stroke();
-      ctx.restore();
-    }
-
-    function draw() {
-      if (!colorImg.complete) return;
-      const iw = colorImg.naturalWidth, ih = colorImg.naturalHeight;
-      ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, W, H);
-      ctx.save();
-      ctx.translate(tx, ty); ctx.scale(scale, scale);
-      ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(colorImg, 0, 0, iw, ih);
-      if (showNight) ctx.drawImage(nightCanvas, 0, 0, iw, ih);
-      ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1 / scale; ctx.strokeRect(0, 0, iw, ih);
-      ctx.restore();
-      if (showNight) drawSunMarker();
-    }
-
-    function updateSunUi() {
-      sun = subsolarPoint(new Date());
-      document.getElementById('sunTime').textContent = formatUtc(sun.date);
-      document.getElementById('sunPoint').textContent = `${sun.latitude.toFixed(1)}°, ${sun.longitude.toFixed(1)}°`;
-      buildNightMask(); draw();
-    }
-
-    function pointerToElevation(clientX, clientY) {
-      const iw = colorImg.naturalWidth, ih = colorImg.naturalHeight;
-      const ix = (clientX - tx) / scale, iy = (clientY - ty) / scale;
-      if (ix < 0 || iy < 0 || ix >= iw || iy >= ih) return null;
-      const lon = ix / iw * 360 - 180;
-      const lat = 90 - iy / ih * 180;
-      let elev = null;
-      if (heightData) {
-        const hx = Math.min(heightData.width - 1, Math.floor(ix / iw * heightData.width));
-        const hy = Math.min(heightData.height - 1, Math.floor(iy / ih * heightData.height));
-        const gray = heightData.data[(hy * heightData.width + hx) * 4];
-        elev = Math.round(ELEV_MIN + gray / 255 * ELEV_RANGE);
-      }
-      return { lon, lat, elev };
-    }
-
-    const coordEl = document.getElementById('coord');
-    const elevEl = document.getElementById('elev');
-    function showPoint(x, y) {
-      const p = pointerToElevation(x, y);
-      if (!p) return;
-      coordEl.textContent = `经纬度：${p.lat.toFixed(2)}°, ${p.lon.toFixed(2)}°`;
-      elevEl.textContent = p.elev == null ? '--' : p.elev < 0 ? `水深 ${Math.abs(p.elev)} m` : `海拔 ${p.elev} m`;
-    }
-
-    const pointers = new Map();
-    let lastPan = null, pinchDist = 0;
-    canvas.addEventListener('pointerdown', e => {
-      canvas.setPointerCapture(e.pointerId);
-      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      canvas.classList.add('dragging');
-      if (pointers.size === 1) lastPan = { x: e.clientX, y: e.clientY };
-      if (pointers.size === 2) {
-        const [a,b] = [...pointers.values()]; pinchDist = Math.hypot(a.x-b.x,a.y-b.y);
-      }
-    });
-    canvas.addEventListener('pointermove', e => {
-      if (!pointers.has(e.pointerId)) { showPoint(e.clientX, e.clientY); return; }
-      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pointers.size === 1 && lastPan) {
-        tx += e.clientX - lastPan.x; ty += e.clientY - lastPan.y;
-        lastPan = { x: e.clientX, y: e.clientY };
-        draw();
-      } else if (pointers.size === 2) {
-        const [a,b] = [...pointers.values()];
-        const d = Math.hypot(a.x-b.x,a.y-b.y);
-        if (pinchDist > 0) zoomAt((a.x+b.x)/2, (a.y+b.y)/2, d / pinchDist);
-        pinchDist = d;
-      }
-      showPoint(e.clientX, e.clientY);
-    });
-    function endPointer(e) { pointers.delete(e.pointerId); lastPan = null; pinchDist = 0; if (!pointers.size) canvas.classList.remove('dragging'); }
-    canvas.addEventListener('pointerup', endPointer);
-    canvas.addEventListener('pointercancel', endPointer);
-    canvas.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * .0012)); }, { passive: false });
-
-    document.getElementById('zoomIn').onclick = () => zoomAt(W/2, H/2, 1.35);
-    document.getElementById('zoomOut').onclick = () => zoomAt(W/2, H/2, .74);
-    document.getElementById('resetView').onclick = resetView;
-    document.getElementById('nightToggle').onclick = e => {
-      showNight = !showNight;
-      e.currentTarget.classList.toggle('active', showNight);
-      e.currentTarget.textContent = showNight ? '实时昼夜' : '昼夜已关';
-      draw();
-    };
-
-    const panel = document.getElementById('controlPanel');
-    document.getElementById('hidePanel').onclick = () => { panel.hidden = true; document.getElementById('showPanel').hidden = false; };
-    document.getElementById('showPanel').onclick = () => { panel.hidden = false; document.getElementById('showPanel').hidden = true; };
-
-    addEventListener('resize', resize);
-
-    function loadHeight() {
-      const c = document.createElement('canvas');
-      c.width = heightImg.naturalWidth; c.height = heightImg.naturalHeight;
-      const cctx = c.getContext('2d', { willReadFrequently: true });
-      cctx.drawImage(heightImg, 0, 0);
-      heightData = cctx.getImageData(0, 0, c.width, c.height);
-    }
-
-    await Promise.all([
-      colorImg.complete ? Promise.resolve() : new Promise((res, rej) => { colorImg.onload = res; colorImg.onerror = rej; }),
-      heightImg.complete ? Promise.resolve() : new Promise((res, rej) => { heightImg.onload = res; heightImg.onerror = rej; })
-    ]);
-    loadHeight();
-    resize();
-    resetView();
-    updateSunUi();
-    setInterval(updateSunUi, 30000);
-    loading.remove();
   </script>
+  <script type="module" src="assets/js/app.js"></script>
 </body>
 </html>
