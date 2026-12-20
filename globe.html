@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <link rel="icon" href="data:," />
+  <title>无海地球 · 3D 海底地形</title>
+  <style>
+    :root {
+      --panel: rgba(10, 16, 25, .80);
+      --panel-border: rgba(255,255,255,.12);
+      --text: #f6f1e7;
+      --muted: rgba(246,241,231,.68);
+      --accent: #e7c486;
+      --blue: #79c7ff;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; color: var(--text); background: radial-gradient(circle at 50% 35%, #263246 0%, #101722 45%, #070a10 100%); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    #app { position: fixed; inset: 0; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    .top { position: fixed; z-index: 3; top: max(16px, env(safe-area-inset-top)); left: 16px; right: 16px; display: flex; justify-content: space-between; gap: 12px; pointer-events: none; }
+    h1 { margin: 0 0 7px; font-size: clamp(20px, 4.8vw, 34px); line-height: 1.08; text-shadow: 0 2px 14px rgba(0,0,0,.55); }
+    .subtitle { margin: 0; max-width: 560px; color: var(--muted); font-size: clamp(12px, 3.2vw, 14px); line-height: 1.55; text-shadow: 0 2px 12px #000; }
+    .badge { flex: none; padding: 8px 11px; border: 1px solid var(--panel-border); border-radius: 999px; background: rgba(13,18,27,.62); backdrop-filter: blur(12px); color: var(--accent); font-size: 12px; font-weight: 800; white-space: nowrap; }
+    .bottom { position: fixed; z-index: 4; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); display: flex; justify-content: center; }
+    .panel { width: min(780px, 100%); padding: 13px 14px 12px; border: 1px solid var(--panel-border); border-radius: 20px; background: var(--panel); box-shadow: 0 18px 50px rgba(0,0,0,.38); backdrop-filter: blur(18px) saturate(1.15); }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 9px; color: var(--muted); font-size: 12px; font-weight: 800; letter-spacing: .04em; }
+    .sun-info { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin-bottom: 11px; padding: 9px 11px; border: 1px solid rgba(121,199,255,.16); border-radius: 13px; background: rgba(70,130,180,.10); font-size: 11px; color: var(--muted); }
+    .sun-info b { color: #d9efff; font-variant-numeric: tabular-nums; }
+    .legend-row { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; }
+    .legend-title { flex: none; font-size: 12px; color: var(--muted); font-weight: 800; }
+    .legend { height: 12px; flex: 1; border-radius: 999px; border: 1px solid rgba(255,255,255,.14); background: linear-gradient(90deg,#12082a 0%,#23164e 12%,#1f4e7a 27%,#1c7089 39%,#2b9791 50%,#a6cd97 58%,#fff4cd 62%,#5b974e 68%,#977d46 78%,#8b533a 88%,#e7e2d8 96%,#fff 100%); }
+    .legend-labels { display: flex; justify-content: space-between; gap: 6px; margin: 0 2px 11px; color: rgba(246,241,231,.55); font-size: 10px; }
+    .controls { display: grid; grid-template-columns: 1fr auto; gap: 10px 14px; align-items: center; }
+    .slider-label { display: flex; justify-content: space-between; margin-bottom: 7px; color: var(--muted); font-size: 12px; }
+    .slider-label b { color: var(--text); }
+    input[type=range] { width: 100%; height: 22px; accent-color: var(--accent); }
+    .buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
+    button, .link-btn { appearance: none; display: inline-flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.075); color: var(--text); border-radius: 999px; padding: 8px 11px; font-size: 12px; font-weight: 800; text-decoration: none; cursor: pointer; white-space: nowrap; }
+    button:hover, .link-btn:hover { background: rgba(255,255,255,.13); }
+    button.active, .link-btn.active { background: rgba(231,196,134,.20); border-color: rgba(231,196,134,.55); color: #ffe3ad; }
+    .presets, .views { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; margin-top: 10px; padding-bottom: 2px; }
+    .presets::-webkit-scrollbar, .views::-webkit-scrollbar { display: none; }
+    .presets button, .views button, .presets .link-btn { flex: none; }
+    .note { margin: 10px 2px 0; color: rgba(246,241,231,.58); font-size: 11px; line-height: 1.55; }
+    .fab { position: fixed; z-index: 6; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); padding: 10px 14px; background: rgba(13,18,27,.84); backdrop-filter: blur(14px); box-shadow: 0 12px 32px rgba(0,0,0,.35); }
+    [hidden] { display: none !important; }
+    .loading { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: #090d14; color: var(--muted); font-size: 14px; transition: opacity .4s; pointer-events: none; }
+    .loading.hide { opacity: 0; }
+    @media (max-width: 620px) {
+      .subtitle { display: none; }
+      .title-card { max-width: calc(100vw - 96px); }
+      .panel { padding: 12px; }
+      .controls { grid-template-columns: 1fr; }
+      .buttons { justify-content: flex-start; }
+      .legend-labels span:nth-child(2), .legend-labels span:nth-child(4) { opacity: 0; }
+      .sun-info { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <img id="colorSource" src="assets/bathymetry_color.png" alt="" hidden crossorigin="anonymous" />
+  <img id="heightSource" src="assets/elevation_height.png" alt="" hidden crossorigin="anonymous" />
+
+  <header class="top">
+    <div class="title-card">
+      <h1>无海地球 · 3D</h1>
+      <p class="subtitle">按真实太阳位置显示昼夜；拖动旋转、双指缩放，也可切换到平面全球地图。</p>
+    </div>
+    <div class="badge"><b id="exagTop">50×</b></div>
+  </header>
+
+  <button id="showPanel" class="fab" type="button" hidden>显示控制</button>
+
+  <div class="bottom">
+    <section class="panel" id="controlPanel">
+      <div class="panel-head">
+        <span>地形、日照与视角</span>
+        <button id="hidePanel" class="icon-btn" type="button">收起 ▾</button>
+      </div>
+
+      <div class="sun-info">
+        <span>当前时间：<b id="sunTime">--</b></span>
+        <span>太阳直射点：<b id="sunPoint">--</b></span>
+      </div>
+
+      <div class="legend-row">
+        <span class="legend-title">高程设色</span>
+        <div class="legend"></div>
+      </div>
+      <div class="legend-labels"><span>深海沟</span><span>海盆</span><span>海岭 / 陆架</span><span>山地</span><span>雪峰</span></div>
+
+      <div class="controls">
+        <div>
+          <div class="slider-label"><span>垂直夸张</span><b id="exagValue">50 倍</b></div>
+          <input id="exag" type="range" min="10" max="160" value="50" step="1" />
+        </div>
+        <div class="buttons">
+          <button id="sunToggle" class="active" type="button" aria-pressed="true">实时昼夜</button>
+          <button id="seaToggle" type="button" aria-pressed="false">海平面</button>
+          <button id="rotateToggle" type="button" aria-pressed="false">自动旋转</button>
+        </div>
+      </div>
+
+      <div class="presets">
+        <button type="button" data-exag="10">真实比例 10×</button>
+        <button type="button" data-exag="50" class="active">科普 50×</button>
+        <button type="button" data-exag="100">强化 100×</button>
+      </div>
+
+      <div class="views">
+        <button type="button" data-lon="-160" data-lat="4" data-distance="5.65" class="active">太平洋</button>
+        <button type="button" data-lon="142" data-lat="12" data-distance="3.85">马里亚纳</button>
+        <button type="button" data-lon="-30" data-lat="8" data-distance="4.55">大西洋中脊</button>
+        <button type="button" data-lon="86" data-lat="31" data-distance="4.35">青藏高原</button>
+        <button id="sunView" type="button">朝向太阳</button>
+        <a class="link-btn" href="index.html">平面地图 →</a>
+      </div>
+
+      <p class="note">蓝紫色为较深海底，青绿色为海岭、浅海台地和大陆架；颜色是高程设色，不代表仍有海水。日照位置由设备当前时间计算。</p>
+    </section>
+  </div>
+
+  <div class="loading" id="loading">正在生成三维海底…</div>
+
+  <script type="importmap">
+    {"imports":{"three":"https://fastly.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://fastly.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { subsolarPoint, lonLatToVector3, formatUtc } from './assets/js/sun.js';
+
+    const RADIUS = 2, EARTH_RADIUS_M = 6371000, ELEV_MIN_M = -11000, ELEV_RANGE_M = 20000;
+    const app = document.getElementById('app');
+    const loading = document.getElementById('loading');
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, .05, 100);
+    function fitDistance(base = 5.7) {
+      const a = innerWidth / innerHeight;
+      return a >= 1 ? base : Math.min(12.5, base * .92 / a);
+    }
+    camera.position.set(0, .42, fitDistance());
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    app.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.enablePan = false;
+    controls.minDistance = 2.8;
+    controls.maxDistance = 16;
+    controls.rotateSpeed = .58;
+    controls.autoRotateSpeed = .32;
+
+    const hemi = new THREE.HemisphereLight(0x9db8ff, 0x241a16, .30);
+    scene.add(hemi);
+    const sun = new THREE.DirectionalLight(0xfff0cf, 3.0);
+    sun.position.set(-5.2, 1.7, 4.4);
+    scene.add(sun);
+    scene.add(sun.target);
+    const fill = new THREE.DirectionalLight(0x7fb4ff, .14);
+    fill.position.set(4, -1.2, -3);
+    scene.add(fill);
+
+    const sunBall = new THREE.Mesh(
+      new THREE.SphereGeometry(.11, 24, 12),
+      new THREE.MeshBasicMaterial({ color: 0xffe39a })
+    );
+    sunBall.position.copy(sun.position).normalize().multiplyScalar(8);
+    scene.add(sunBall);
+
+    function texture(img, color) {
+      const t = new THREE.Texture(img);
+      t.wrapS = THREE.RepeatWrapping;
+      t.wrapT = THREE.ClampToEdgeWrapping;
+      t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      t.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      t.needsUpdate = true;
+      return t;
+    }
+    const wait = img => img.complete && img.naturalWidth ? Promise.resolve() : new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
+
+    try {
+      await Promise.all([wait(document.getElementById('colorSource')), wait(document.getElementById('heightSource'))]);
+      const colorTex = texture(document.getElementById('colorSource'), true);
+      const heightTex = texture(document.getElementById('heightSource'), false);
+
+      const material = new THREE.MeshStandardMaterial({
+        map: colorTex,
+        displacementMap: heightTex,
+        displacementScale: .16,
+        displacementBias: -.088,
+        bumpMap: heightTex,
+        bumpScale: .03,
+        roughness: .96,
+        metalness: 0
+      });
+      const earth = new THREE.Mesh(new THREE.SphereGeometry(RADIUS, 512, 256), material);
+      earth.rotation.y = THREE.MathUtils.degToRad(70);
+      scene.add(earth);
+      // 太阳灯使用经纬度局部坐标，必须跟随地球旋转组。
+      earth.add(sun);
+      earth.add(sun.target);
+      earth.add(sunBall);
+
+      const sea = new THREE.Mesh(
+        new THREE.SphereGeometry(RADIUS + .006, 96, 48),
+        new THREE.MeshPhysicalMaterial({ color: 0x2f91d1, transparent: true, opacity: .18, roughness: .2, depthWrite: false })
+      );
+      sea.visible = false;
+      earth.add(sea);
+
+      const stars = new THREE.BufferGeometry();
+      const pos = new Float32Array(700 * 3);
+      for (let i = 0; i < pos.length; i += 3) {
+        const v = new THREE.Vector3().randomDirection().multiplyScalar(24 + Math.random() * 18);
+        pos.set([v.x, v.y, v.z], i);
+      }
+      stars.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      scene.add(new THREE.Points(stars, new THREE.PointsMaterial({ color: 0xdde8ff, size: .035, transparent: true, opacity: .55 })));
+
+      const exag = document.getElementById('exag');
+      const exagValue = document.getElementById('exagValue');
+      const exagTop = document.getElementById('exagTop');
+      function setExag(k) {
+        material.displacementScale = RADIUS * ELEV_RANGE_M / EARTH_RADIUS_M * k;
+        material.displacementBias = RADIUS * ELEV_MIN_M / EARTH_RADIUS_M * k;
+        material.bumpScale = .018 + k * .00023;
+        exag.value = k;
+        exagValue.textContent = `${k} 倍`;
+        exagTop.textContent = `${k}×`;
+        document.querySelectorAll('[data-exag]').forEach(b => b.classList.toggle('active', Number(b.dataset.exag) === k));
+      }
+      exag.addEventListener('input', () => setExag(Number(exag.value)));
+      document.querySelectorAll('[data-exag]').forEach(b => b.addEventListener('click', () => setExag(Number(b.dataset.exag))));
+      setExag(50);
+
+      let realSun = true;
+      const sunToggle = document.getElementById('sunToggle');
+      const sunTime = document.getElementById('sunTime');
+      const sunPoint = document.getElementById('sunPoint');
+      function updateSun() {
+        const p = subsolarPoint(new Date());
+        sunTime.textContent = formatUtc(p.date);
+        sunPoint.textContent = `${p.latitude.toFixed(1)}°, ${p.longitude.toFixed(1)}°`;
+        if (realSun) {
+          const v = lonLatToVector3(p.longitude, p.latitude, 6);
+          sun.position.set(v.x, v.y, v.z);
+          sunBall.position.set(v.x, v.y, v.z).normalize().multiplyScalar(8);
+        }
+      }
+      sunToggle.addEventListener('click', () => {
+        realSun = !realSun;
+        sunToggle.classList.toggle('active', realSun);
+        sunToggle.setAttribute('aria-pressed', String(realSun));
+        sunToggle.textContent = realSun ? '实时昼夜' : '固定光照';
+        hemi.intensity = realSun ? .30 : 1.25;
+        fill.intensity = realSun ? .14 : .72;
+        if (!realSun) {
+          sun.position.set(-5.2, 1.7, 4.4);
+          sunBall.position.copy(sun.position).normalize().multiplyScalar(8);
+        } else updateSun();
+      });
+      updateSun();
+      setInterval(updateSun, 30000);
+
+      const seaToggle = document.getElementById('seaToggle');
+      seaToggle.addEventListener('click', () => {
+        sea.visible = !sea.visible;
+        seaToggle.classList.toggle('active', sea.visible);
+        seaToggle.textContent = sea.visible ? '隐藏海平面' : '海平面';
+      });
+
+      const rotateToggle = document.getElementById('rotateToggle');
+      rotateToggle.addEventListener('click', () => {
+        controls.autoRotate = !controls.autoRotate;
+        rotateToggle.classList.toggle('active', controls.autoRotate);
+        rotateToggle.textContent = controls.autoRotate ? '停止旋转' : '自动旋转';
+      });
+
+      function setView(lon, lat, base) {
+        earth.rotation.y = -Math.PI / 2 - THREE.MathUtils.degToRad(lon);
+        const d = fitDistance(base), phi = THREE.MathUtils.degToRad(lat);
+        camera.position.set(0, d * Math.sin(phi), d * Math.cos(phi));
+        controls.update();
+      }
+      document.querySelectorAll('[data-lon]').forEach(btn => btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-lon]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        setView(Number(btn.dataset.lon), Number(btn.dataset.lat), Number(btn.dataset.distance));
+      }));
+      document.getElementById('sunView').addEventListener('click', () => {
+        const p = subsolarPoint(new Date());
+        setView(p.longitude, THREE.MathUtils.clamp(p.latitude * .35, -18, 18), 5.8);
+      });
+
+      // 首次打开朝向当前昼半球，避免默认视角正好处于黑夜。
+      const initialSun = subsolarPoint(new Date());
+      setView(initialSun.longitude, THREE.MathUtils.clamp(initialSun.latitude * .35, -18, 18), 5.8);
+
+      const panel = document.getElementById('controlPanel');
+      document.getElementById('hidePanel').onclick = () => { panel.hidden = true; document.getElementById('showPanel').hidden = false; };
+      document.getElementById('showPanel').onclick = () => { panel.hidden = false; document.getElementById('showPanel').hidden = true; };
+
+      addEventListener('resize', () => {
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(innerWidth, innerHeight);
+      });
+
+      let first = true;
+      renderer.setAnimationLoop(() => {
+        controls.update();
+        renderer.render(scene, camera);
+        if (first) { first = false; loading.classList.add('hide'); setTimeout(() => loading.remove(), 500); }
+      });
+    } catch (e) {
+      console.error(e);
+      loading.textContent = '地形加载失败，请刷新重试。';
+    }
+  </script>
+</body>
+</html>
