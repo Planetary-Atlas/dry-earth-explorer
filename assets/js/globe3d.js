@@ -13,6 +13,7 @@ export class Globe3D {
     this.abort = new AbortController();
     this.disposables = [];
     this.layer = 'terrain';
+    this.showGrid = false;
     this.ready = this._init();
   }
 
@@ -121,6 +122,8 @@ export class Globe3D {
       this.sea = sea;
     }
 
+    this._buildGraticule();
+
     // ---------- 星空 ----------
     const stars = new THREE.BufferGeometry();
     const pos = new Float32Array(700 * 3);
@@ -162,6 +165,40 @@ export class Globe3D {
         setTimeout(() => this.loading.remove(), 500);
       }
     });
+  }
+
+  // 经纬网：30° 间隔的经线/纬线，略高于球面，挂在球体上跟随自转。
+  _buildGraticule() {
+    const r = RADIUS + .02;
+    const seg = 96;
+    const verts = [];
+    const push = (lon, lat) => {
+      const p = lonLatToVector3(lon, lat, r);
+      verts.push(p.x, p.y, p.z);
+    };
+    // 纬线：-60..60
+    for (let lat = -60; lat <= 60; lat += 30) {
+      for (let i = 0; i < seg; i++) {
+        push(i / seg * 360 - 180, lat);
+        push((i + 1) / seg * 360 - 180, lat);
+      }
+    }
+    // 经线：-180..150
+    for (let lon = -180; lon < 180; lon += 30) {
+      for (let i = 0; i < seg; i++) {
+        push(lon, i / seg * 180 - 90);
+        push(lon, (i + 1) / seg * 180 - 90);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    const mat = new THREE.LineBasicMaterial({
+      color: 0xffffff, transparent: true, opacity: .4,
+    });
+    const lines = new THREE.LineSegments(geo, mat);
+    lines.visible = false;
+    this.body.add(lines);
+    this.graticule = lines;
   }
 
   _buildPanel() {
@@ -219,6 +256,7 @@ export class Globe3D {
         </div>
         <div class="buttons">
           ${layerBtn}
+          <button data-act="grid" type="button">${t('ui.grid')}</button>
           <button data-act="sun" type="button"></button>
           ${seaBtn}
           <button data-act="rotate" type="button">${t('ui.autoRotate')}</button>
@@ -275,6 +313,11 @@ export class Globe3D {
       if (act === 'layer') {
         this.layer = this.layer === 'terrain' ? 'ocean' : 'terrain';
         this._applyLayer();
+      }
+      if (act === 'grid') {
+        this.showGrid = !this.showGrid;
+        this.graticule.visible = this.showGrid;
+        btn.classList.toggle('active', this.showGrid);
       }
       if (act === 'sun') {
         this.realSun = !this.realSun;
@@ -378,6 +421,10 @@ export class Globe3D {
     this.controls.dispose();
     this.body.geometry.dispose();
     this.material.dispose();
+    if (this.graticule) {
+      this.graticule.geometry.dispose();
+      this.graticule.material.dispose();
+    }
     this.disposables.forEach(tx => tx.dispose());
     this.renderer.dispose();
     this.container.innerHTML = '';

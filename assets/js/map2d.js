@@ -17,12 +17,33 @@ function formatLength(meters) {
   return `${kmText} ${t('ui.unitKm')}`;
 }
 
+// 经纬网：从大间隔往下，选第一个让屏幕上至少有 5 条线的间隔，平滑无跳档。
+function gridInterval(visibleDeg) {
+  const steps = [90, 60, 45, 30, 20, 15, 10, 5, 2, 1];
+  for (const s of steps) {
+    if (visibleDeg / s >= 5) return s;
+  }
+  return 1;
+}
+
+function fmtLon(lon) {
+  if (Math.abs(lon) < 1e-6) return '0°';
+  if (Math.abs(Math.abs(lon) - 180) < 1e-6) return '180°';
+  return `${Math.abs(lon)}°${lon > 0 ? 'E' : 'W'}`;
+}
+
+function fmtLat(lat) {
+  if (Math.abs(lat) < 1e-6) return '0°';
+  return `${Math.abs(lat)}°${lat > 0 ? 'N' : 'S'}`;
+}
+
 export class Map2D {
   constructor(container, cfg) {
     this.container = container;
     this.cfg = cfg;
     this.abort = new AbortController();
     this.showNight = true;
+    this.showGrid = false;
     this.layer = 'terrain';
     this.heightData = null;
 
@@ -127,6 +148,7 @@ export class Map2D {
       </div>
       <div class="actions">
         ${layerBtn}
+        <button data-act="grid" type="button">${t('ui.grid')}</button>
         <button class="active" data-act="night" type="button">${t('ui.dayNight')}</button>
         <button data-act="in" type="button">${t('ui.zoomIn')}</button>
         <button data-act="out" type="button">${t('ui.zoomOut')}</button>
@@ -217,6 +239,11 @@ export class Map2D {
       if (act === 'layer') {
         this.layer = this.layer === 'terrain' ? 'ocean' : 'terrain';
         this._applyLayer();
+      }
+      if (act === 'grid') {
+        this.showGrid = !this.showGrid;
+        btn.classList.toggle('active', this.showGrid);
+        this.draw();
       }
       if (act === 'night') {
         this.showNight = !this.showNight;
@@ -416,6 +443,7 @@ export class Map2D {
         this.ctx.drawImage(this.nightPattern, patX, 0, needW, ih, x0, 0, needW, ih);
       }
     }
+    if (this.showGrid) this._drawGrid(iw, ih, x0, needW);
     this.ctx.restore();
 
     if (this.layer === 'terrain' && this.showNight && this.sun) {
@@ -456,6 +484,45 @@ export class Map2D {
         this.ctx.strokeStyle = 'rgba(0,0,0,.55)'; this.ctx.lineWidth = 1;
         this.ctx.fill(); this.ctx.stroke();
       }
+    }
+  }
+
+  // ---------- 经纬网 ----------
+  _drawGrid(iw, ih, x0, needW) {
+    const ctx = this.ctx;
+    const lastX = x0 + needW;
+    const interval = gridInterval(needW / iw * 360);
+    const stepX = interval / 360 * iw;
+    const stepY = interval / 180 * ih;
+    const inv = 1 / this.scale;
+    ctx.lineWidth = inv;
+    ctx.strokeStyle = 'rgba(255,255,255,.30)';
+    ctx.font = `700 ${11 * inv}px -apple-system, "Segoe UI", sans-serif`;
+    ctx.textBaseline = 'top';
+
+    // 经线（垂直线）+ 经度标签
+    for (let gx = Math.ceil(x0 / stepX) * stepX; gx <= lastX; gx += stepX) {
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, ih); ctx.stroke();
+      let lon = gx / iw * 360 - 180;
+      lon = ((lon + 180) % 360 + 360) % 360 - 180;
+      ctx.save();
+      ctx.translate(gx + 3 * inv, 4 * inv);
+      ctx.scale(inv, inv);
+      ctx.fillStyle = 'rgba(255,255,255,.92)';
+      ctx.fillText(fmtLon(lon), 0, 0);
+      ctx.restore();
+    }
+
+    // 纬线（水平线）+ 纬度标签（跳过两极，包含赤道）
+    for (let gy = stepY; gy < ih; gy += stepY) {
+      const lat = 90 - gy / ih * 180;
+      ctx.beginPath(); ctx.moveTo(x0, gy); ctx.lineTo(lastX, gy); ctx.stroke();
+      ctx.save();
+      ctx.translate(x0 + 3 * inv, gy + 3 * inv);
+      ctx.scale(inv, inv);
+      ctx.fillStyle = 'rgba(255,255,255,.92)';
+      ctx.fillText(fmtLat(lat), 0, 0);
+      ctx.restore();
     }
   }
 
