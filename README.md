@@ -1,5 +1,9 @@
 # Dry Earth Explorer · 无海地球地形浏览器
 
+**🌐 在线访问 / Live Demo：<https://planetary-atlas.github.io/dry-earth-explorer/>**
+
+[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Live-2f91d1?logo=githubpages)](https://planetary-atlas.github.io/dry-earth-explorer/)
+
 一个纯静态的全球海底与陆地地形可视化项目，包含：
 
 - `index.html`：2D 等距圆柱投影平面地图，支持平移、缩放、高程/水深读取和实时昼夜阴影。
@@ -30,9 +34,12 @@ python tools/build_textures.py
 
 ## GitHub Pages
 
-1. 将本仓库推送到 GitHub。
-2. 在仓库 **Settings → Pages** 中选择 `main` 分支和根目录 `/ (root)`。
-3. 保存后等待 GitHub Pages 生成访问链接。
+本项目已通过 GitHub Pages 部署，无需本地安装即可直接访问：
+
+- 在线地址：<https://planetary-atlas.github.io/dry-earth-explorer/>
+- 源码仓库（Planetary-Atlas 组织）：<https://github.com/Planetary-Atlas/dry-earth-explorer>
+
+部署来源为 `main` 分支根目录 `/ (root)`，推送到 `main` 后 Pages 会自动重新构建。
 
 ## 数据与版权
 
